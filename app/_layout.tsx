@@ -1,24 +1,56 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { Stack } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import 'react-native-reanimated';
+import { useEffect, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Colors } from '@/app/constants/Colors';
+import { View, StyleSheet } from 'react-native';
 
-import { useColorScheme } from '@/hooks/use-color-scheme';
+export default function Layout() {
+  const [isDark, setIsDark] = useState(false);
+  const [isReady, setIsReady] = useState(false);
 
-export const unstable_settings = {
-  anchor: '(tabs)',
-};
+  useEffect(() => {
+    const getTheme = async () => {
+      try {
+        const savedTheme = await AsyncStorage.getItem('theme');
+        setIsDark(savedTheme === 'dark');
+      } catch (e) {
+        console.log("Error loading theme", e);
+      } finally {
+        setIsReady(true);
+      }
+    };
+    getTheme();
+  }, []);
 
-export default function RootLayout() {
-  const colorScheme = useColorScheme();
+  const theme = isDark ? Colors.dark : Colors.light;
+
+  if (!isReady) {
+    return <View style={{ flex: 1, backgroundColor: '#0a0a0a' }} />;
+  }
 
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <Stack>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
+    <View style={[styles.rootContainer, { backgroundColor: theme.bg }]}>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          animation: 'fade', 
+          contentStyle: { backgroundColor: theme.bg },
+        }}
+      >
+        <Stack.Screen name="index" />
+        <Stack.Screen name="/mail-server/mail-guide" />
+        <Stack.Screen name="/mail-server/smtp-auth" />
+        <Stack.Screen name="/mail-server/tls-mail" />
+        <Stack.Screen name="/mail-server/antar-vm" />
+        <Stack.Screen name="troubleshooting" />
+        <Stack.Screen name="settings" />
       </Stack>
-      <StatusBar style="auto" />
-    </ThemeProvider>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  rootContainer: {
+    flex: 1,
+  },
+});
